@@ -1,5 +1,6 @@
 package br.com.nca.pedidosapi.services;
 
+import br.com.nca.pedidosapi.dtos.request.ItemPedidoRequest;
 import br.com.nca.pedidosapi.dtos.request.PedidoRequest;
 import br.com.nca.pedidosapi.dtos.response.ClienteResponse;
 import br.com.nca.pedidosapi.dtos.response.ItemPedidoResponse;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class PedidoService {
@@ -28,7 +30,7 @@ public class PedidoService {
     private PedidoRepository pedidoRepository;
 
     public PedidoService(ClienteRepository clienteRepository, ProdutoRepository produtoRepository,
-    PedidoRepository pedidoRepository, ItemPedidoRepository itemPedidoRepository) {
+                         PedidoRepository pedidoRepository, ItemPedidoRepository itemPedidoRepository) {
         this.clienteRepository = clienteRepository;
         this.produtoRepository = produtoRepository;
         this.pedidoRepository = pedidoRepository;
@@ -52,8 +54,6 @@ public class PedidoService {
 
         pedidoResponse.setItensPedido(converterParaListaItensPedidoResponse(listaItens));
 
-        pedidoResponse.setValor(calcularValorTotal(listaItens));
-
         return pedidoResponse;
     }
 
@@ -63,6 +63,7 @@ public class PedidoService {
 
         pedido.setClienteId(request.getClienteId());
         pedido.setDataPedido(LocalDateTime.now());
+        pedido.setValor(calcularValorTotal(request.getItensPedido()));
 
         return pedido;
     }
@@ -110,7 +111,7 @@ public class PedidoService {
             itemPedidoResponse.setQuantidade(item.getQuantidade());
             itemPedidoResponse.setProduto(new ProdutoResponse());
 
-            var produto = buscarProdutoPorId(item);
+            var produto = buscarProdutoPorId(item.getProdutoId());
             itemPedidoResponse.getProduto().setId(produto.getId());
             itemPedidoResponse.getProduto().setNome(produto.getNome());
             itemPedidoResponse.getProduto().setPreco(produto.getPreco());
@@ -119,19 +120,19 @@ public class PedidoService {
         return itensResponse;
     }
 
-    private Double calcularValorTotal(List<ItemPedido> itensPedido) {
+    private Double calcularValorTotal(List<ItemPedidoRequest> itensPedido) {
 
         var valorTotal = 0.0;
 
-        for(var item: itensPedido){
-            var precoProduto = buscarProdutoPorId(item).getPreco();
+        for (var item : itensPedido) {
+            var precoProduto = buscarProdutoPorId(item.getProdutoId()).getPreco();
             var totalItem = item.getQuantidade() * precoProduto;
             valorTotal += totalItem;
         }
         return valorTotal;
     }
 
-    private Produto buscarProdutoPorId(ItemPedido item) {
-        return produtoRepository.findById(item.getProdutoId()).get();
+    private Produto buscarProdutoPorId(UUID id) {
+        return produtoRepository.findById(id).get();
     }
 }
