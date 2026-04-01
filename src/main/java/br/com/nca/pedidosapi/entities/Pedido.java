@@ -14,7 +14,7 @@ import java.util.UUID;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Document(collation = "pedidos")
+@Document(collection = "pedidos")
 public class Pedido {
 
     @Id

@@ -13,7 +13,7 @@ import java.util.UUID;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Document(collation = "clientes")
+@Document(collection = "clientes")
 public class Cliente {
 
     @Id
