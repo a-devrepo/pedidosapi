@@ -14,6 +14,9 @@ import br.com.nca.pedidosapi.repositories.ClienteRepository;
 import br.com.nca.pedidosapi.repositories.ItemPedidoRepository;
 import br.com.nca.pedidosapi.repositories.PedidoRepository;
 import br.com.nca.pedidosapi.repositories.ProdutoRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,13 +31,20 @@ public class PedidoService {
     private ClienteRepository clienteRepository;
     private ProdutoRepository produtoRepository;
     private PedidoRepository pedidoRepository;
+    private RabbitTemplate rabbitTemplate;
+    private ObjectMapper objectMapper;
+    private Queue queue;
 
     public PedidoService(ClienteRepository clienteRepository, ProdutoRepository produtoRepository,
-                         PedidoRepository pedidoRepository, ItemPedidoRepository itemPedidoRepository) {
+                         PedidoRepository pedidoRepository, ItemPedidoRepository itemPedidoRepository,
+                         RabbitTemplate rabbitTemplate, ObjectMapper objectMapper, Queue queue) {
         this.clienteRepository = clienteRepository;
         this.produtoRepository = produtoRepository;
         this.pedidoRepository = pedidoRepository;
         this.itemPedidoRepository = itemPedidoRepository;
+        this.objectMapper = objectMapper;
+        this.rabbitTemplate = rabbitTemplate;
+        this.queue = queue;
     }
 
     public PedidoResponse criar(PedidoRequest request) {
@@ -54,7 +64,18 @@ public class PedidoService {
 
         pedidoResponse.setItensPedido(converterParaListaItensPedidoResponse(listaItens));
 
+        enviarMensagemParaFila(pedidoResponse);
+
         return pedidoResponse;
+    }
+
+    private void enviarMensagemParaFila(PedidoResponse pedidoResponse) {
+        try {
+            var objetoJson = objectMapper.writeValueAsString(pedidoResponse);
+            rabbitTemplate.convertAndSend(queue.getName(), objetoJson);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Falha ao enviar para mensageria: " + e.getMessage());
+        }
     }
 
     private Pedido criarPedido(PedidoRequest request) {
