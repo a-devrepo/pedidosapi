@@ -20,6 +20,6 @@ public class Pedido {
     @Id
     private UUID id;
     private LocalDateTime dataPedido;
-    private String valor;
+    private Double valor;
     private UUID clienteId;
 }
