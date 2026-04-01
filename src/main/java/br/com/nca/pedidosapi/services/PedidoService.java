@@ -8,6 +8,7 @@ import br.com.nca.pedidosapi.dtos.response.ProdutoResponse;
 import br.com.nca.pedidosapi.entities.Cliente;
 import br.com.nca.pedidosapi.entities.ItemPedido;
 import br.com.nca.pedidosapi.entities.Pedido;
+import br.com.nca.pedidosapi.entities.Produto;
 import br.com.nca.pedidosapi.repositories.ClienteRepository;
 import br.com.nca.pedidosapi.repositories.ItemPedidoRepository;
 import br.com.nca.pedidosapi.repositories.PedidoRepository;
@@ -50,6 +51,8 @@ public class PedidoService {
         var pedidoResponse = converterParaPedidoResponse(pedido, cliente);
 
         pedidoResponse.setItensPedido(converterParaListaItensPedidoResponse(listaItens));
+
+        pedidoResponse.setValor(calcularValorTotal(listaItens));
 
         return pedidoResponse;
     }
@@ -107,12 +110,28 @@ public class PedidoService {
             itemPedidoResponse.setQuantidade(item.getQuantidade());
             itemPedidoResponse.setProduto(new ProdutoResponse());
 
-            var produto = produtoRepository.findById(item.getProdutoId()).get();
+            var produto = buscarProdutoPorId(item);
             itemPedidoResponse.getProduto().setId(produto.getId());
             itemPedidoResponse.getProduto().setNome(produto.getNome());
             itemPedidoResponse.getProduto().setPreco(produto.getPreco());
             itensResponse.add(itemPedidoResponse);
         }
         return itensResponse;
+    }
+
+    private Double calcularValorTotal(List<ItemPedido> itensPedido) {
+
+        var valorTotal = 0.0;
+
+        for(var item: itensPedido){
+            var precoProduto = buscarProdutoPorId(item).getPreco();
+            var totalItem = item.getQuantidade() * precoProduto;
+            valorTotal += totalItem;
+        }
+        return valorTotal;
+    }
+
+    private Produto buscarProdutoPorId(ItemPedido item) {
+        return produtoRepository.findById(item.getProdutoId()).get();
     }
 }
